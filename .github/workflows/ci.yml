@@ -1,0 +1,49 @@
+
+name: Vite Docker CI CD
+
+on:
+  push:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+
+    runs-on: [self-hosted, Windows, X64]
+
+    steps:
+
+      # Stage 1: Checkout Code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Stage 2: Build Docker Image
+      - name: Build Docker Image
+        shell: pwsh
+        run: |
+          docker build --no-cache -t vite-app .
+
+      # Stage 3: Deploy Container
+      - name: Deploy Container
+        shell: pwsh
+        run: |
+
+          # Stop and remove old container if it exists
+          if (docker ps -aq --filter "name=^/vite-container$") {
+              docker rm -f vite-container
+          }
+
+          # Start new container
+          docker run -d `
+            -p 8081:80 `
+            --name vite-container `
+            vite-app
+
+      # Stage 4: Verify Deployment
+      - name: Verify Container
+        shell: pwsh
+        run: |
+          docker ps
+          docker inspect vite-container
